@@ -4,12 +4,13 @@ import started from 'electron-squirrel-startup';
 import UsuarioController from './Main_back/Controllers/UsuarioController.js';
 import ServicoController from './Main_back/Controllers/ServicoController.js';
 import { initDatabase } from './Main_back/Database/db.js';
+import APIFetch from './Main_back/Services/APIFetch.js'
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 if (started) {
   app.quit();
 }
 const controlerUsuario = new UsuarioController();
-const controlerServico = new ServicoController();
+const apiremoto = new APIFetch();
 
 const createWindow = () => {
   // Create the browser window.
@@ -82,6 +83,11 @@ ipcMain.handle("usuarios:editar", async (event, usuario) => {
    return resultado;
 })
 
+async function buscarUsuariosRemoto(){
+  const resultado = await apiremoto.fetch("usuarios");
+  await controlerUsuario.sincronizarAPIlocal(resultado.data.data)
+}
+buscarUsuariosRemoto()
 });
 
 
