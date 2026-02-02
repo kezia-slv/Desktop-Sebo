@@ -1,6 +1,6 @@
 {
-  "name": "ki-pedreiro",
-  "productName": "ki-pedreiro",
+  "name": "desktop-sebo",
+  "productName": "Desktop Sebo",
   "version": "1.0.0",
   "description": "My Electron application description",
   "main": ".vite/build/main.js",
