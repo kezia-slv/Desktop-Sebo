@@ -4,6 +4,8 @@ export default class PdvView {
     constructor() {
         this.api = new ApiService();
         this.carrinho = [];
+        this.produtosCache = []; // Cache local para evitar refetch ao filtrar
+
         this.renderCart = this.renderCart.bind(this);
         this.updateQuantity = this.updateQuantity.bind(this);
         this.removeFromCart = this.removeFromCart.bind(this);
@@ -11,19 +13,12 @@ export default class PdvView {
 
     async render() {
         try {
-            // 1. Carregar Template HTML
             const response = await fetch('/src/Renderer_front/Views/Servico/pdv.html');
             const html = await response.text();
 
-            // Precisamos manipular o DOM após a inserção (ou agora se usarmos DOMParser)
-            // Como o router injeta esse HTML no #app, precisamos esperar a injeção ou usar um artifício.
-            // O router chama render() e espera uma string. 
-            // Então retornamos a string, mas precisamos ativar os listeners DEPOIS.
-            // Solução: Retornar a string e usar um setTimeout(0) para rodar o setupLogic()
-
             setTimeout(() => {
                 this.setupLogic();
-                this.loadProducts();
+                this.loadInitialData();
             }, 0);
 
             return html;
@@ -34,43 +29,147 @@ export default class PdvView {
         }
     }
 
+    async loadInitialData() {
+        // Carregar produtos
+        this.loadProducts();
+        // Carregar Sidebar
+        this.loadSidebar();
+        // Carregar Config
+        this.loadConfig();
+    }
+
+    async loadConfig() {
+        try {
+            const config = await this.api.buscarConfig();
+            if (config.logo_url) {
+                const header = document.querySelector('.header');
+                // Opcional: Inserir logo ou mudar cores
+                // Vamos apenas atualizar o nome da loja se vier diferente
+            }
+            // Exemplo: Atualizar título se necessário
+            // if (config.nome_loja) document.querySelector('.logo-text h1').textContent = config.nome_loja;
+        } catch (e) {
+            console.error('Erro config', e);
+        }
+    }
+
+    async loadSidebar() {
+        const list = document.querySelector('.categories-list');
+        if (!list) return;
+
+        try {
+            // Buscando em paralelo
+            const [generos, categorias] = await Promise.all([
+                this.api.buscarGeneros(),
+                this.api.buscarCategorias()
+            ]);
+
+            let html = `
+             <button class="category-btn active" onclick="window.pdvFilter('todos', this)">
+                Todos os Livros <span class="category-count">(-/-)</span>
+             </button>
+             <div style="padding: 10px 20px; font-weight: bold; color: var(--leather-brown); text-transform: uppercase; font-size: 12px; letter-spacing: 1px;">Gêneros</div>
+          `;
+
+            generos.forEach(g => {
+                html += `
+              <button class="category-btn" onclick="window.pdvFilter('genero:${g.nome_generos}', this)">
+                  ${g.nome_generos}
+              </button>
+              `;
+            });
+
+            html += `<div style="padding: 10px 20px; font-weight: bold; color: var(--leather-brown); text-transform: uppercase; font-size: 12px; letter-spacing: 1px; margin-top: 10px;">Categorias</div>`;
+
+            categorias.forEach(c => {
+                html += `
+              <button class="category-btn" onclick="window.pdvFilter('categoria:${c.nome_categoria}', this)">
+                  ${c.nome_categoria}
+              </button>
+              `;
+            });
+
+            list.innerHTML = html;
+
+        } catch (e) {
+            console.error('Erro sidebar', e);
+            list.innerHTML = '<p style="padding: 20px; color: red;">Erro ao carregar filtros.</p>';
+        }
+    }
+
     async loadProducts() {
         const grid = document.getElementById('productsGrid');
         if (!grid) return;
 
         try {
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Carregando...</p>';
             const itens = await this.api.buscarItens();
-
-            if (itens.length === 0) {
-                grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Nenhum item encontrado.</p>';
-                return;
-            }
-
-            grid.innerHTML = itens.map(item => {
-                // Ajuste de imagem
-                let imagem = ''; // Se tiver imagem, podemos adicionar
-                // O layout vintage não destaca imagem no card exemplo, mas tem a propriedade.
-                // Vamos seguir o layout do user que mostra: Title, Código, Preço.
-
-                // Código generator (falso se não tiver)
-                const codigo = item.isbn || `789123456${item.id_item.toString().padStart(4, '0')}`;
-
-                return `
-              <div class="product-card" onclick="window.pdvAddTo('${item.id_item}', '${item.titulo.replace(/'/g, "\\'")}', ${item.preco})">
-                  <div class="product-name">${item.titulo}</div>
-                  <div class="product-code">Código: ${codigo}</div>
-                  <div class="product-price">${this.api.formatarPreco(item.preco)}</div>
-              </div>
-              `;
-            }).join('');
-
+            this.produtosCache = itens; // Salva no cache
+            this.renderProducts(itens);
         } catch (error) {
             grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: red;">Erro ao buscar itens: ${error.message}</p>`;
         }
     }
 
+    renderProducts(itens) {
+        const grid = document.getElementById('productsGrid');
+        if (!grid) return;
+
+        if (itens.length === 0) {
+            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Nenhum item encontrado.</p>';
+            return;
+        }
+
+        grid.innerHTML = itens.map(item => {
+            let imagem = '';
+            if (item.caminho_imagem) {
+                // imagem = `http://localhost:8000/${item.caminho_imagem.replace(/^\//,'')}`; 
+                // O backend já está retornando path corrigido? Vamos assumir que sim ou tratar depois.
+                // O user pediu "logo do sebo", talvez nos itens? Não, provavelmente no header.
+            }
+
+            const codigo = item.isbn || (item.id_item ? `789...${item.id_item}` : 'S/N');
+
+            // Dados extras para filtro (não visíveis, mas úteis se precisarmos depurar)
+            const genero = item.nome_genero || '';
+            const categoria = item.nome_categoria || '';
+
+            return `
+          <div class="product-card" onclick="window.pdvAddTo('${item.id_item}', '${item.titulo.replace(/'/g, "\\'")}', ${item.preco})">
+              <div class="product-name" title="${item.titulo}">${item.titulo}</div>
+              <div class="product-code">G: ${genero} | C: ${categoria}</div>
+              <div class="product-code">R$ ${this.api.formatarPreco(item.preco)}</div>
+          </div>
+          `;
+        }).join('');
+
+        // Update count (placeholder)
+        const countEl = document.querySelector('.category-btn.active .category-count');
+        if (countEl) countEl.innerText = `(${itens.length})`;
+    }
+
+    filterProducts(criteria) {
+        if (criteria === 'todos') {
+            this.renderProducts(this.produtosCache);
+            return;
+        }
+
+        const [type, value] = criteria.split(':');
+        const filtered = this.produtosCache.filter(item => {
+            if (type === 'genero') {
+                return item.nome_genero === value;
+            }
+            if (type === 'categoria') {
+                return item.nome_categoria === value;
+            }
+            return true;
+        });
+
+        this.renderProducts(filtered);
+    }
+
     setupLogic() {
-        // Clock
+        // ... (Clock logic same as before)
         const updateClock = () => {
             const el = document.getElementById('clock');
             if (el) {
@@ -81,28 +180,38 @@ export default class PdvView {
         setInterval(updateClock, 1000);
         updateClock();
 
-        // Expose methods to global scope for inline onclicks (User's layout style adaptation)
-        window.pdvAddTo = (id, name, price) => {
-            this.addToCart(id, name, price);
-        };
+        // Expose methods
+        window.pdvAddTo = (id, name, price) => this.addToCart(id, name, price);
 
-        // Bind Listeners
-        document.getElementById('finalizeSale')?.addEventListener('click', () => this.finalizeSale());
-        document.getElementById('clearCart')?.addEventListener('click', () => this.clearCart());
+        window.pdvFilter = (criteria, btn) => {
+            // Atualiza UI dos botões
+            document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            this.filterProducts(criteria);
+        };
 
         // Search
         document.getElementById('searchInput')?.addEventListener('input', (e) => {
             const term = e.target.value.toLowerCase();
-            document.querySelectorAll('.product-card').forEach(card => {
-                const name = card.querySelector('.product-name').textContent.toLowerCase();
-                const code = card.querySelector('.product-code').textContent.toLowerCase();
-                card.style.display = (name.includes(term) || code.includes(term)) ? 'block' : 'none';
+            const filtered = this.produtosCache.filter(item => {
+                return item.titulo.toLowerCase().includes(term) ||
+                    (item.isbn && item.isbn.includes(term));
             });
+            this.renderProducts(filtered);
         });
+
+        // Cart Actions
+        document.getElementById('finalizeSale')?.addEventListener('click', () => this.finalizeSale());
+        document.getElementById('clearCart')?.addEventListener('click', () => this.clearCart());
+
+        window.pdvRemove = this.removeFromCart;
+        window.pdvUpdate = this.updateQuantity;
     }
 
+    // ... (Cart Logic same as before)
     addToCart(id, name, price) {
-        const existing = this.carrinho.find(item => item.id == id); // == para aceitar string/int
+        const existing = this.carrinho.find(item => item.id == id);
         if (existing) {
             existing.quantity++;
         } else {
@@ -180,9 +289,5 @@ export default class PdvView {
         document.getElementById('subtotal').textContent = this.api.formatarPreco(subtotal);
         document.getElementById('totalValue').textContent = this.api.formatarPreco(subtotal);
         document.getElementById('itemCount').textContent = count;
-
-        // Expose helpers for inline clicks
-        window.pdvRemove = this.removeFromCart;
-        window.pdvUpdate = this.updateQuantity;
     }
 }

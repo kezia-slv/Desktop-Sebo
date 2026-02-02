@@ -36,10 +36,35 @@ export default class ApiService {
     }
 
     // Método auxiliar para formatar preço
+    // Método auxiliar para formatar preço
     formatarPreco(valor) {
         return new Intl.NumberFormat('pt-BR', {
             style: 'currency',
             currency: 'BRL'
         }).format(valor);
+    }
+
+    async buscarGeneros() {
+        return this._fetch('/generos');
+    }
+
+    async buscarCategorias() {
+        return this._fetch('/categorias');
+    }
+
+    async buscarConfig() {
+        return this._fetch('/config');
+    }
+
+    async _fetch(endpoint) {
+        try {
+            const response = await fetch(`${this.baseUrl}${endpoint}`);
+            if (!response.ok) throw new Error(`Erro na API (${endpoint}): ${response.status}`);
+            const json = await response.json();
+            return json.status === 'success' ? json.data : [];
+        } catch (e) {
+            console.error(e);
+            return [];
+        }
     }
 }
