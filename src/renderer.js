@@ -7,8 +7,8 @@ await config.modoEscuro();
 
 const rota_mapeada = new Rotas();
 
-async function navegarPara(rota){
-                       //      /usuario_listar
+async function navegarPara(rota) {
+  //      /usuario_listar
   const html = await rota_mapeada.getPage(rota);
   document.querySelector('#app').innerHTML = html;
 }
@@ -20,4 +20,9 @@ window.addEventListener('hashchange', async () => {
   await navegarPara(rota);
 });
 //1º envia a url = hash
-navegarPara('/usuario_menu');
+// Se não houver hash, vai para PDV (Home)
+if (!window.location.hash) {
+  navegarPara('/pdv');
+} else {
+  navegarPara(window.location.hash.replace('#', '/'));
+}

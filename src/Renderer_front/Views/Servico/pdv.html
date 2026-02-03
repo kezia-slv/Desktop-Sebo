@@ -1,0 +1,102 @@
+<!-- Header -->
+<header class="header">
+    <div class="logo">
+        <div class="logo-icon">📚</div>
+        <div class="logo-text">
+            <h1>Sebo Alfarrábio</h1>
+            <p>Sistema de Caixa</p>
+        </div>
+    </div>
+    <div class="header-info">
+        <div class="info-item">
+            <span class="info-label">Operador</span>
+            <span class="info-value">Maria Silva</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Caixa</span>
+            <span class="info-value">#001</span>
+        </div>
+        <div class="info-item">
+            <span class="info-label">Horário</span>
+            <span class="info-value" id="clock">--:--:--</span>
+        </div>
+    </div>
+</header>
+
+<!-- Left Panel - Categories -->
+<aside class="categories-panel">
+    <div class="panel-header">
+        <h2>Categorias</h2>
+        <p>Selecione uma categoria</p>
+    </div>
+    <div class="categories-list">
+        <button class="category-btn active" data-category="todos">
+            Todos os Livros <span class="category-count">(248)</span>
+        </button>
+        <button class="category-btn" data-category="literatura">
+            Literatura <span class="category-count">(89)</span>
+        </button>
+        <button class="category-btn" data-category="filosofia">
+            Filosofia <span class="category-count">(34)</span>
+        </button>
+        <button class="category-btn" data-category="historia">
+            História <span class="category-count">(52)</span>
+        </button>
+        <button class="category-btn" data-category="poesia">
+            Poesia <span class="category-count">(27)</span>
+        </button>
+        <button class="category-btn" data-category="raridades">
+            Raridades <span class="category-count">(15)</span>
+        </button>
+        <button class="category-btn" data-category="classicos">
+            Clássicos <span class="category-count">(31)</span>
+        </button>
+    </div>
+</aside>
+
+<!-- Center Panel - Products -->
+<main class="products-panel">
+    <div class="search-bar">
+        <div class="search-input-wrapper">
+            <span class="search-icon">🔍</span>
+            <input type="text" class="search-input" placeholder="Digite o código de barras ou nome do livro..."
+                id="searchInput">
+        </div>
+    </div>
+    <div class="products-grid" id="productsGrid">
+        <!-- Dynamic Products will be injected here -->
+        <p style="grid-column: 1/-1; text-align: center; color: var(--leather-brown);">Carregando catálogo...</p>
+    </div>
+</main>
+
+<!-- Right Panel - Cart -->
+<aside class="cart-panel">
+    <div class="cart-header">
+        <h2>Carrinho de Compras</h2>
+        <div class="cart-code">Venda: <span id="saleCode">#--</span></div>
+    </div>
+    <div class="cart-items" id="cartItems">
+        <div class="cart-empty">
+            <div class="cart-empty-icon">🛒</div>
+            <div class="cart-empty-text">Carrinho vazio<br>Adicione livros para iniciar</div>
+        </div>
+    </div>
+    <div class="cart-summary">
+        <div class="summary-row">
+            <span class="summary-label">Subtotal:</span>
+            <span class="summary-value" id="subtotal">R$ 0,00</span>
+        </div>
+        <div class="summary-row">
+            <span class="summary-label">Itens:</span>
+            <span class="summary-value" id="itemCount">0</span>
+        </div>
+        <div class="summary-total">
+            <span class="total-label">Total:</span>
+            <span class="total-value" id="totalValue">R$ 0,00</span>
+        </div>
+        <div class="action-buttons">
+            <button class="btn btn-primary" id="finalizeSale">Finalizar Venda</button>
+            <button class="btn btn-secondary" id="clearCart">Limpar Carrinho</button>
+        </div>
+    </div>
+</aside>

@@ -2,7 +2,7 @@ import Database from 'better-sqlite3';
 import { app } from 'electron';
 import path from 'node:path';
 
-const dbPath = path.join(app.getPath('userData'), 'kipedreiro.db');
+const dbPath = path.join(app.getPath('userData'), 'desktop-sebo.db');
 const db = new Database(dbPath, { verbose: console.log });
 
 export function initDatabase() {
@@ -20,7 +20,7 @@ export function initDatabase() {
       excluido_em DATETIME -- Se estiver preenchido, o registro foi "deletado"
     );
   `);
-  
+
   console.log('Banco de dados inicializado em:', dbPath);
 }
 
