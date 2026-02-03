@@ -10,6 +10,10 @@ class Rotas {
             "/pdv": async () => {
                 return new PdvView().render();
             },
+            "/assistente": async () => {
+                const response = await fetch('../Views/Servico/assistente-chat.html');
+                return await response.text();
+            },
             "/usuario_listar": async () => {
                 return new UsuarioListar().renderizarLista();
             },

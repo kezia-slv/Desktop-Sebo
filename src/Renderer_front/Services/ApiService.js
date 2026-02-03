@@ -1,21 +1,28 @@
 export default class ApiService {
     constructor() {
-        // Configurável - apontando para o servidor PHP local
-        // Caso o usuário rode em outra porta/pasta, deve alterar aqui
+        // Verifica se temos acesso à API remota via IPC (Electron)
+        this.useIPC = typeof window !== 'undefined' && window.api && window.api.remote;
+
+        // Fallback para API HTTP (se precisar)
         this.baseUrl = 'http://localhost:8000/api';
+
+        if (this.useIPC) {
+            console.log('✅ ApiService usando IPC (MySQL remoto direto)');
+        } else {
+            console.log('⚠️  ApiService usando HTTP fallback');
+        }
     }
 
     async buscarItens(termo = '') {
         try {
-            let url = `${this.baseUrl}/item`;
-            if (termo) {
-                // Se tiver busca, a API precisa suportar. 
-                // Por enquanto, o PublicApiController retorna tudo ou id especifico.
-                // Vamos pegar tudo e filtrar no front se necessário, 
-                // ou depois melhorar a API para aceitar ?q=
-                // Por simplicidade agora: pega tudo.
+            // Usa IPC se disponível
+            if (this.useIPC) {
+                const filtros = termo ? { termo } : {};
+                return await window.api.remote.buscarItens(filtros);
             }
 
+            // Fallback HTTP
+            let url = `${this.baseUrl}/item`;
             const response = await fetch(url);
             if (!response.ok) {
                 throw new Error(`Erro na API: ${response.status}`);
@@ -30,12 +37,10 @@ export default class ApiService {
 
         } catch (error) {
             console.error('Falha ao buscar itens:', error);
-            // Retorna array vazio em caso de erro para não quebrar a tela
             return [];
         }
     }
 
-    // Método auxiliar para formatar preço
     // Método auxiliar para formatar preço
     formatarPreco(valor) {
         return new Intl.NumberFormat('pt-BR', {
@@ -45,14 +50,23 @@ export default class ApiService {
     }
 
     async buscarGeneros() {
+        if (this.useIPC) {
+            return await window.api.remote.buscarGeneros();
+        }
         return this._fetch('/generos');
     }
 
     async buscarCategorias() {
+        if (this.useIPC) {
+            return await window.api.remote.buscarCategorias();
+        }
         return this._fetch('/categorias');
     }
 
     async buscarConfig() {
+        if (this.useIPC) {
+            return await window.api.remote.buscarConfig();
+        }
         return this._fetch('/config');
     }
 

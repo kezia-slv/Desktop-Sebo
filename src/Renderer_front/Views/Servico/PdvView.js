@@ -98,16 +98,19 @@ export default class PdvView {
     }
 
     async loadProducts() {
-        const grid = document.getElementById('productsGrid');
-        if (!grid) return;
-
         try {
-            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Carregando...</p>';
+            console.log('🔄 loadProducts iniciado...');
             const itens = await this.api.buscarItens();
-            this.produtosCache = itens; // Salva no cache
-            this.renderProducts(itens);
+            console.log('📦 loadProducts recebeu:', itens ? itens.length : 'null/undefined', 'itens');
+
+            if (itens && itens.length > 0) {
+                console.log('🔍 Exemplo do primeiro item:', JSON.stringify(itens[0]));
+            }
+
+            this.produtosCache = itens || [];
+            this.renderProducts(this.produtosCache);
         } catch (error) {
-            grid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: red;">Erro ao buscar itens: ${error.message}</p>`;
+            console.error('❌ Erro ao carregar produtos:', error);
         }
     }
 
@@ -115,37 +118,46 @@ export default class PdvView {
         const grid = document.getElementById('productsGrid');
         if (!grid) return;
 
-        if (itens.length === 0) {
-            grid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">Nenhum item encontrado.</p>';
+        console.log(`🎨 Renderizando ${itens ? itens.length : 0} produtos no grid`);
+
+        if (!itens || itens.length === 0) {
+            grid.innerHTML = '<div class="empty-state">Nenhum item encontrado.</div>';
             return;
         }
 
-        grid.innerHTML = itens.map(item => {
-            let imagem = '';
-            if (item.caminho_imagem) {
-                // imagem = `http://localhost:8000/${item.caminho_imagem.replace(/^\//,'')}`; 
-                // O backend já está retornando path corrigido? Vamos assumir que sim ou tratar depois.
-                // O user pediu "logo do sebo", talvez nos itens? Não, provavelmente no header.
-            }
+        try {
+            grid.innerHTML = itens.map(item => {
+                const imagem = item.caminho_imagem || '../../assets/logo-sebo.jpg';
+                const precoVal = parseFloat(item.preco);
+                const preco = isNaN(precoVal) ? '0,00' : precoVal.toFixed(2).replace('.', ',');
 
-            const codigo = item.isbn || (item.id_item ? `789...${item.id_item}` : 'S/N');
+                const genero = item.nome_genero || '';
+                const categoria = item.nome_categoria || '';
 
-            // Dados extras para filtro (não visíveis, mas úteis se precisarmos depurar)
-            const genero = item.nome_genero || '';
-            const categoria = item.nome_categoria || '';
+                // Escape titulo para evitar erro no onclick
+                const tituloEscaped = (item.titulo || '').replace(/'/g, "\\'");
 
-            return `
-          <div class="product-card" onclick="window.pdvAddTo('${item.id_item}', '${item.titulo.replace(/'/g, "\\'")}', ${item.preco})">
-              <div class="product-name" title="${item.titulo}">${item.titulo}</div>
-              <div class="product-code">G: ${genero} | C: ${categoria}</div>
-              <div class="product-code">R$ ${this.api.formatarPreco(item.preco)}</div>
-          </div>
-          `;
-        }).join('');
+                return `
+              <div class="product-card" onclick="window.pdvAddTo('${item.id_item}', '${tituloEscaped}', ${precoVal || 0})">
+                  <div class="product-image-container">
+                      <img src="${imagem}" alt="${item.titulo}" class="product-image" onerror="this.src='data:image/svg+xml;charset=UTF-8,%3csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'100\' viewBox=\'0 0 24 24\' fill=\'none\' stroke=\'%23ccc\' stroke-width=\'2\' stroke-linecap=\'round\' stroke-linejoin=\'round\'%3e%3crect x=\'3\' y=\'3\' width=\'18\' height=\'18\' rx=\'2\' ry=\'2\'/%3e%3ccircle cx=\'8.5\' cy=\'8.5\' r=\'1.5\'/%3e%3cpolyline points=\'21 15 16 10 5 21\'/%3e%3c/svg%3e'">
+                  </div>
+                  <div class="product-info">
+                      <div class="product-name" title="${item.titulo}">${item.titulo}</div>
+                      <div class="product-price">R$ ${preco}</div>
+                  </div>
+              </div>
+              `;
+            }).join('');
 
-        // Update count (placeholder)
-        const countEl = document.querySelector('.category-btn.active .category-count');
-        if (countEl) countEl.innerText = `(${itens.length})`;
+            // Update count
+            const countEl = document.querySelector('.category-btn.active .category-count');
+            if (countEl) countEl.innerText = `(${itens.length})`;
+
+        } catch (error) {
+            console.error('Erro ao renderizar grid:', error);
+            grid.innerHTML = '<p style="color:red">Erro ao renderizar itens</p>';
+        }
     }
 
     filterProducts(criteria) {
